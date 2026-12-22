@@ -1,6 +1,8 @@
 import logging
 import numpy as np
 import lightgbm as lgb
+import mlflow
+import mlflow.lightgbm
 from sklearn.model_selection import StratifiedKFold
 from sklearn.metrics import log_loss, roc_auc_score
 
@@ -22,6 +24,15 @@ def train_and_evaluate(train_df, test_df, params=None):
 
     run_params = {**LGBM_PARAMS, **(params or {})}
 
+    # record the settings and the shape of the data for this run
+    mlflow.log_params(run_params)
+    mlflow.log_params({
+        "cv_splits": CV_SPLITS,
+        "early_stopping_rounds": EARLY_STOPPING_ROUNDS,
+        "n_features": len(feats),
+        "n_train_rows": len(X_train),
+    })
+
     # flag imbalanced classes — the competition has ~15% positives so this shouldn't fire,
     # but good to know if the data ever changes
     pos_rate = y_train.mean()
@@ -35,6 +46,7 @@ def train_and_evaluate(train_df, test_df, params=None):
     skf        = StratifiedKFold(n_splits=CV_SPLITS, shuffle=True, random_state=RANDOM_STATE)
     oof_preds  = np.zeros(len(X_train))
     test_preds = np.zeros(len(X_test))
+    best_iters = []
 
     for fold, (tr_idx, va_idx) in enumerate(skf.split(X_train, y_train)):
         X_tr, y_tr = X_train.iloc[tr_idx], y_train.iloc[tr_idx]
@@ -53,6 +65,7 @@ def train_and_evaluate(train_df, test_df, params=None):
         val_pred = clf.predict_proba(X_va)[:, 1]
         oof_preds[va_idx]  = val_pred
         test_preds        += clf.predict_proba(X_test)[:, 1] / CV_SPLITS
+        best_iters.append(clf.best_iteration_)
 
         # competition metric: 0.6 * logloss + 0.4 * (1 - auc), lower is better
         ll    = log_loss(y_va, val_pred)
@@ -63,10 +76,24 @@ def train_and_evaluate(train_df, test_df, params=None):
             f"best_iter={clf.best_iteration_}  "
             f"logloss={ll:.5f}  auc={auc:.5f}  blend={blend:.5f}"
         )
+        mlflow.log_metrics(
+            {"fold_logloss": ll, "fold_auc": auc, "fold_blend": blend,
+             "fold_best_iter": clf.best_iteration_},
+            step=fold + 1,
+        )
 
     ovr_ll    = log_loss(y_train, oof_preds)
     ovr_auc   = roc_auc_score(y_train, oof_preds)
     ovr_blend = 0.6 * ovr_ll + 0.4 * (1 - ovr_auc)
 
     logger.info(f"\nOOF  logloss={ovr_ll:.5f}  auc={ovr_auc:.5f}  blend={ovr_blend:.5f}")
+    mlflow.log_metrics({"oof_logloss": ovr_ll, "oof_auc": ovr_auc, "oof_blend": ovr_blend})
+
+    # one final model on all the training data, using the average best iteration
+    # from the folds. This is the model we will register and serve later.
+    final_params = {**run_params, "n_estimators": int(np.mean(best_iters))}
+    final_clf = lgb.LGBMClassifier(**final_params)
+    final_clf.fit(X_train, y_train)
+    mlflow.lightgbm.log_model(final_clf, name="model", input_example=X_train.head(5))
+
     return oof_preds, test_preds
