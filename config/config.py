@@ -50,3 +50,10 @@ LGBM_PARAMS = {
 CV_SPLITS             = 5
 EARLY_STOPPING_ROUNDS = 75
 RANDOM_STATE          = 42
+
+
+# quick mode for testing the pipeline plumbing: few trees, two folds
+import os
+if os.getenv("QUICK_MODE") == "1":
+    LGBM_PARAMS["n_estimators"] = 50
+    CV_SPLITS = 2
