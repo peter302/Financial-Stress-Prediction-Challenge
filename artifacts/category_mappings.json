@@ -1,0 +1,29 @@
+{
+  "gender": {
+    "F": 0,
+    "M": 1
+  },
+  "region": {
+    "Central Zone": 0,
+    "Northern Highlands": 1,
+    "Lake Zone (Northwest)": 2,
+    "Coastal & Eastern Corridor": 3,
+    "Southern Highlands": 4,
+    "Islander": 5,
+    "Western Zone": 6
+  },
+  "smartphone": {
+    "Yes": 0,
+    "No": 1
+  },
+  "segment": {
+    "MVC": 0,
+    "LVC": 1,
+    "HVC": 2
+  },
+  "earning_pattern": {
+    "Monthly Earner": 0,
+    "Weekly Earner": 1,
+    "Irregular Earner": 2
+  }
+}
