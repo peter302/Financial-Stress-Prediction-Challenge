@@ -14,7 +14,7 @@ from pydantic import BaseModel
 from config.config import ID_COL, TARGET_COL
 from src.features import engineer_features
 
-MODEL_URI = "models:/financial-stress-lgbm@champion"
+MODEL_URI = os.getenv("MODEL_URI", "models:/financial-stress-lgbm@champion")
 MAPPINGS_PATH = Path(__file__).resolve().parents[1] / "artifacts" / "category_mappings.json"
 
 state = {}

@@ -4,7 +4,10 @@ WORKDIR /app
 ENV PYTHONPATH=/app
 COPY requirements-api.txt .
 RUN pip install --no-cache-dir -r requirements-api.txt
+ENV MODEL_URI=/app/model
 COPY config config
 COPY src src
-COPY scripts scripts
-CMD ["python", "-c", "import config.config, src.data, src.features, src.model; print('image works')"]
+COPY artifacts artifacts
+COPY model model
+EXPOSE 8000
+CMD ["uvicorn", "src.api:app", "--host", "0.0.0.0", "--port", "8000"]
