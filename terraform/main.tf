@@ -19,7 +19,7 @@ variable "replicas" {
 
 variable "image" {
   type    = string
-  default = "financial-stress:api"
+  default = "mbaikuria/financial-stress:v1"
 }
 
 resource "kubernetes_deployment_v1" "api" {
