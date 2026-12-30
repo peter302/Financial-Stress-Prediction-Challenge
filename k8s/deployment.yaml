@@ -1,0 +1,28 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: fs-api
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: fs-api
+  template:
+    metadata:
+      labels:
+        app: fs-api
+    spec:
+      containers:
+        - name: api
+          image: financial-stress:api
+          imagePullPolicy: IfNotPresent
+          ports:
+            - containerPort: 8000
+          readinessProbe:
+            httpGet:
+              path: /health
+              port: 8000
+            initialDelaySeconds: 10
+          resources:
+            limits:
+              memory: 1Gi
